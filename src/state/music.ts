@@ -8,8 +8,13 @@ let scene: MusicScene | null = null;
 let track = 0;
 
 function stop() {
-  player?.remove();
+  const old = player;
   player = null;
+  if (!old) return;
+  // On Android, remove() only forgets the player and leaves its song playing, so pause it first.
+  old.pause();
+  old.remove();
+  old.release();
 }
 
 function start(next: MusicScene) {
