@@ -235,10 +235,12 @@ function Lantern({ drop, color }: { drop: number; color: string }) {
   );
 }
 
+export const roofHeight = (lanterns = false) => (lanterns ? 112 : 46);
+
 /** Thatched roof edge across the top of every screen. */
 export function ThatchRoof({ lanterns = false }: { lanterns?: boolean }) {
   return (
-    <View style={[styles.roof, styles.noTouch, { height: lanterns ? 112 : 46 }]} aria-hidden>
+    <View style={[styles.roof, styles.noTouch, { height: roofHeight(lanterns) }]} aria-hidden>
       {lanterns &&
         LANTERNS.map(({ left, drop, color, duration }) => (
           <Sway key={left} degrees={4} duration={duration} style={{ ...styles.lantern, left }}>

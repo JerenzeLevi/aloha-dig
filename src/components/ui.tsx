@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import type { ReactNode } from 'react';
+import { use, type ReactNode } from 'react';
 import {
   Modal,
   Pressable,
@@ -15,9 +15,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGame } from '@/state/MatchProvider';
 import type { FeedbackKind } from '@/state/feedback';
 import { colors, fonts } from '@/theme';
+import { Backdrop, RoofSpace, SceneryIsShared } from './Backdrop';
 import { Icon, type IconName } from './Icon';
-import { FallingPetals, Fireflies } from './Motion';
-import { BarInterior, JungleFloor, SunsetScene, ThatchRoof } from './Scenery';
+import { FallingPetals } from './Motion';
 
 export function Screen({
   children,
@@ -34,14 +34,12 @@ export function Screen({
 }) {
   const insets = useSafeAreaInsets();
   const short = useWindowDimensions().height < 720;
+  const shared = use(SceneryIsShared);
   return (
-    <View style={styles.screen}>
-      {scene ? <SunsetScene sky={scene} /> : <BarInterior />}
-      <JungleFloor dim={!scene} />
-      {scene && <Fireflies />}
+    <View style={[styles.screen, !shared && styles.night]}>
+      {!shared && <Backdrop scene={scene} lanterns={lanterns} />}
       {petals && <FallingPetals />}
-      <View style={[styles.roofBar, { height: insets.top }]} />
-      <ThatchRoof lanterns={lanterns} />
+      <RoofSpace lanterns={lanterns} />
       <ScrollView
         style={lanterns ? styles.underLanterns : styles.underRoof}
         contentContainerStyle={[
@@ -218,8 +216,8 @@ const FILL = {
 const EDGE = { primary: '#6E0B1B', bamboo: '#7A4A18', quiet: '#1F0E08' };
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.night },
-  roofBar: { backgroundColor: colors.bambooDark },
+  screen: { flex: 1 },
+  night: { backgroundColor: colors.night },
   underRoof: { marginTop: -12 },
   underLanterns: { marginTop: -20 },
   content: {

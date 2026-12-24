@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { isHit } from '@/game/board';
@@ -9,17 +8,12 @@ import { colors, fonts } from '@/theme';
 import { Board } from './Board';
 import { TruthOrDare } from './TruthOrDare';
 import { Body, Button, Panel, Screen, Title } from './ui';
-import { WinReveal } from './WinReveal';
 
 export function FinishedScreen({ match, challenge }: { match: Match; challenge: Challenge }) {
   const { dispatch, endMatch } = useGame();
   const { width } = useWindowDimensions();
-  const [revealed, setRevealed] = useState(false);
   const winner = winnerOf(match);
   if (winner === null) return null;
-  if (!revealed && (challenge.stage === 'off' || challenge.stage === 'waiting')) {
-    return <WinReveal match={match} winner={winner} onDone={() => setRevealed(true)} />;
-  }
 
   const loser = otherPlayer(winner);
   const names = [match.players[0].name, match.players[1].name] as const;

@@ -29,13 +29,33 @@ export const SOUND_FILES: number[] = Object.values(SOUNDS);
 // A few short clips kept for the life of the app, so they play without delay.
 const players = new Map<FeedbackKind, AudioPlayer>();
 
-async function play(name: FeedbackKind) {
-  await prepareAudio();
+function playerFor(name: FeedbackKind) {
   let player = players.get(name);
   if (!player) {
     player = createAudioPlayer(SOUNDS[name]);
     players.set(name, player);
   }
+  return player;
+}
+
+/** Loads the sounds of a match one at a time, so none of them holds up the dig that needs it. */
+export function warmUpSounds() {
+  const waiting: FeedbackKind[] = ['aim', 'miss', 'hit', 'found', 'win', 'pass', 'tap', 'card', 'start'];
+  const timer = setInterval(() => {
+    const next = waiting.shift();
+    if (!next) return clearInterval(timer);
+    try {
+      playerFor(next);
+    } catch {
+      // Loaded when it is first played instead.
+    }
+  }, 250);
+  return () => clearInterval(timer);
+}
+
+async function play(name: FeedbackKind) {
+  await prepareAudio();
+  const player = playerFor(name);
   await player.seekTo(0);
   player.play();
 }

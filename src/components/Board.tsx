@@ -1,8 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import type { ComponentRef, Ref } from 'react';
+import { memo, type ComponentRef, type Ref } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { ZoomIn, useAnimatedStyle } from 'react-native-reanimated';
-import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
+import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 
 import { BOARD_SIZE, TILE_COUNT, footprint } from '@/game/board';
 import { itemById } from '@/game/items';
@@ -67,8 +67,9 @@ export function Board({ size, items, marks, aim, latest, selected, blocked, onPr
         <View key={i} style={[styles.joint, corner, { width: frame * 1.7, height: frame * 1.7 }]} />
       ))}
       <LinearGradient colors={['#F4D6A0', '#E6C187', '#D9AE6C']} style={{ width: edge, height: edge }}>
-        <SandTexture size={edge} />
-        <View ref={planting?.originRef} collapsable={false} style={styles.tiles}>
+        {!onPressTile && <StillSand size={edge} marks={marks} />}
+        {onPressTile && <SandTexture size={edge} />}
+        {onPressTile && <View ref={planting?.originRef} collapsable={false} style={styles.tiles}>
           {Array.from({ length: TILE_COUNT }, (_, index) => {
             const row = Math.floor(index / BOARD_SIZE);
             const col = index % BOARD_SIZE;
@@ -79,13 +80,6 @@ export function Board({ size, items, marks, aim, latest, selected, blocked, onPr
               (row + col) % 2 === 1 && styles.altTile,
             ];
             const content = mark && <Mark kind={mark} size={tile} animate={index === latest} />;
-            if (!onPressTile) {
-              return (
-                <View key={index} style={look}>
-                  {content}
-                </View>
-              );
-            }
             return (
               <Pressable
                 key={index}
@@ -99,7 +93,7 @@ export function Board({ size, items, marks, aim, latest, selected, blocked, onPr
               </Pressable>
             );
           })}
-        </View>
+        </View>}
 
         {held?.spot && (
           <View style={[styles.overlay, held.fits ? styles.landing : styles.blocked, box(held.spot)]} />
@@ -201,6 +195,15 @@ function SandTexture({ size }: { size: number }) {
   return (
     <View style={styles.texture} aria-hidden>
       <Svg width={size} height={size} viewBox="0 0 400 400">
+        <Ripples />
+      </Svg>
+    </View>
+  );
+}
+
+function Ripples() {
+  return (
+    <>
         {Array.from({ length: 15 }, (_, i) => (
           <Path
             key={i}
@@ -214,23 +217,60 @@ function SandTexture({ size }: { size: number }) {
         {Array.from({ length: 46 }, (_, i) => (
           <Circle key={i} cx={(i * 83) % 400} cy={(i * 139) % 397} r={1.4 + (i % 3) * 0.6} fill={i % 2 ? '#9C6A34' : '#FFF1D2'} opacity={0.55} />
         ))}
+    </>
+  );
+}
+
+/** A board nobody can tap, as one drawing. A hundred separate tiles are slow to put on screen. */
+function StillSand({ size, marks }: { size: number; marks?: ReadonlyMap<number, 'hit' | 'miss'> }) {
+  const full = BOARD_SIZE * 100;
+  const at = (index: number) => ({ x: (index % BOARD_SIZE) * 100, y: Math.floor(index / BOARD_SIZE) * 100 });
+  const tiles = Array.from({ length: TILE_COUNT }, (_, index) => ({ index, ...at(index) }));
+  const lines = Array.from({ length: BOARD_SIZE + 1 }, (_, i) => `M${i * 100} 0 V${full} M0 ${i * 100} H${full}`);
+  return (
+    <View style={styles.texture} aria-hidden>
+      <Svg width={size} height={size} viewBox={`0 0 ${full} ${full}`}>
+        <G transform={`scale(${full / 400})`}>
+          <Ripples />
+        </G>
+        <Path
+          d={tiles
+            .filter(({ x, y }) => ((x + y) / 100) % 2 === 1)
+            .map(({ x, y }) => `M${x} ${y} h100 v100 h-100Z`)
+            .join(' ')}
+          fill="rgba(143, 91, 34, 0.1)"
+        />
+        <Path d={lines.join(' ')} stroke="rgba(122, 74, 24, 0.42)" strokeWidth={3} />
+        {[...(marks ?? [])].map(([index, kind]) => (
+          <G key={index} transform={`translate(${at(index).x} ${at(index).y})`}>
+            <Hole kind={kind} />
+          </G>
+        ))}
       </Svg>
     </View>
   );
 }
 
-function Mark({ kind, size, animate }: { kind: 'hit' | 'miss'; size: number; animate: boolean }) {
+function Hole({ kind }: { kind: 'hit' | 'miss' }) {
+  return (
+    <>
+      <Ellipse cx={50} cy={54} rx={42} ry={36} fill="#F3D9A8" />
+      <Ellipse cx={50} cy={54} rx={34} ry={27} fill={colors.sandHole} />
+      <Ellipse cx={50} cy={60} rx={28} ry={18} fill="#68401E" />
+      {kind === 'hit' && <Flower x={50} y={52} size={44} />}
+    </>
+  );
+}
+
+const Mark = memo(function Mark({ kind, size, animate }: { kind: 'hit' | 'miss'; size: number; animate: boolean }) {
   return (
     <Animated.View entering={animate ? ZoomIn.duration(260) : undefined}>
       <Svg width={size} height={size} viewBox="0 0 100 100">
-        <Ellipse cx={50} cy={54} rx={42} ry={36} fill="#F3D9A8" />
-        <Ellipse cx={50} cy={54} rx={34} ry={27} fill={colors.sandHole} />
-        <Ellipse cx={50} cy={60} rx={28} ry={18} fill="#68401E" />
-        {kind === 'hit' && <Flower x={50} y={52} size={44} />}
+        <Hole kind={kind} />
       </Svg>
     </Animated.View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   frame: {

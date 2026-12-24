@@ -12,10 +12,14 @@ import { colors, fonts, playerColors } from '@/theme';
 import { Board } from './Board';
 import { GameHeader } from './GameHeader';
 import { ItemArt } from './ItemArt';
+import { FallingPetals } from './Motion';
 import { Button, Screen } from './ui';
 
 /** Time to see the empty hole before the other player's turn begins. */
 const NEXT_TURN_MS = 1300;
+
+/** After a win, long enough that a tap meant for the Dig button cannot skip it. */
+const LOCKED_FOR_MS = 1500;
 
 /** Height of everything on this screen except the two boards. */
 const CONTROLS_HEIGHT = 262;
@@ -30,20 +34,27 @@ function useBattleSizes() {
 
 /**
  * Both beaches at once: the one being dug is large, the digger's own is below it. Each shows only
- * what has been dug up, so the phone can lie between the players.
+ * what has been dug up, so the phone can lie between the players. The winning dig stays on this same
+ * screen, so nothing has to be rebuilt at the big moment.
  */
 export function DiggingScreen({
   match,
   player,
+  won,
   onPause,
+  onSeeResults,
 }: {
   match: Match;
+  /** Whose turn it is, or who won. */
   player: PlayerId;
+  won: boolean;
   onPause: () => void;
+  onSeeResults: () => void;
 }) {
   const { dispatch, feedback } = useGame();
   const { big, small } = useBattleSizes();
   const [aim, setAim] = useState<number | null>(null);
+  const [celebrated, setCelebrated] = useState(false);
 
   const rivalId = otherPlayer(player);
   const { name } = match.players[player];
@@ -63,6 +74,12 @@ export function DiggingScreen({
     return () => clearTimeout(timer);
   }, [turnOver]);
 
+  useEffect(() => {
+    if (!won) return;
+    const timer = setTimeout(() => setCelebrated(true), LOCKED_FOR_MS);
+    return () => clearTimeout(timer);
+  }, [won]);
+
   const dig = () => {
     if (aim === null) return;
     const next = dispatch({ type: 'dig', tile: aim });
@@ -75,17 +92,22 @@ export function DiggingScreen({
   };
 
   const message = (() => {
+    if (won) return `Every item on ${rival}’s beach is dug up!`;
     if (turnOver) return `Just sand! ${rival} is next…`;
     if (result?.completed) return `You dug up the ${itemById(result.completed).name.toLowerCase()}! Dig again.`;
     if (result?.hit) return 'You hit something! Dig again.';
     return `${name}, tap a tile to aim, then dig.`;
   })();
 
+  const { digs } = match.players[player];
+  const latest = won ? digs[digs.length - 1] : result?.tile;
+
   return (
+    <View style={styles.fill}>
     <Screen>
       <GameHeader
         player={player}
-        title={`${name}’s turn`}
+        title={won ? `${name} wins!` : `${name}’s turn`}
         detail={`Digging ${rival}’s beach · ${mine.hits} of ${TOTAL_ITEM_TILES}`}
         progress={mine.hits / TOTAL_ITEM_TILES}
         onPause={onPause}
@@ -93,7 +115,7 @@ export function DiggingScreen({
       <Animated.View
         key={player}
         entering={FadeInDown.duration(260)}
-        style={[styles.banner, result && (result.hit ? styles.hit : styles.miss)]}>
+        style={[styles.banner, result && (result.hit ? styles.hit : styles.miss), won && styles.hit]}>
         <Text aria-live="polite" numberOfLines={1} adjustsFontSizeToFit style={styles.message}>
           {message}
         </Text>
@@ -104,14 +126,18 @@ export function DiggingScreen({
         items={mine.items}
         marks={mine.marks}
         aim={aim}
-        latest={result?.tile}
-        locked={turnOver}
+        latest={latest}
+        locked={turnOver || won}
         onPressTile={(tile) => {
           setAim(tile);
           feedback('aim');
         }}
       />
-      <Button label="Dig!" icon="shovel" silent disabled={aim === null} onPress={dig} />
+      {won ? (
+        <Button label="See the results" disabled={!celebrated} onPress={onSeeResults} />
+      ) : (
+        <Button label="Dig!" icon="shovel" silent disabled={aim === null} onPress={dig} />
+      )}
       <View style={styles.row}>
         <Board label={`${name}’s beach`} size={small} items={theirs.items} marks={theirs.marks} />
         <View style={styles.side}>
@@ -125,6 +151,8 @@ export function DiggingScreen({
         </View>
       </View>
     </Screen>
+    {won && <FallingPetals />}
+    </View>
   );
 }
 
@@ -161,6 +189,7 @@ function FoundList({ found }: { found: readonly ItemId[] }) {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   banner: { borderRadius: 10, paddingVertical: 7, paddingHorizontal: 10, backgroundColor: colors.wood },
   hit: { backgroundColor: '#23652F' },
   miss: { backgroundColor: '#7A3E1A' },
