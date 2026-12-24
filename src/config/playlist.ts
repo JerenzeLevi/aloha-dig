@@ -4,8 +4,11 @@
  * Only publish music you made or have a licence to use in an app.
  */
 export const PLAYLIST = {
-  menu: [require('@/assets/music/sunset-luau.mp3')],
-  game: [require('@/assets/music/lagoon-drift.mp3')],
+  menu: [
+    require('@/assets/music/MAP-tropical-breeze.mp3'),
+    require('@/assets/music/MAP-tropical-breeze-2.mp3'),
+  ],
+  game: [require('@/assets/music/MAP-tropical-breeze-memories.mp3')],
 } satisfies Record<string, number[]>;
 
 export type MusicScene = keyof typeof PLAYLIST;

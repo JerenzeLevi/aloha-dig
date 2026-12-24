@@ -64,6 +64,66 @@ export function canPlace(placements: readonly Placement[], candidate: Placement)
   return isInside(candidate) && !blockerOf(placements, candidate);
 }
 
+/**
+ * Where an item held over the board would land. `x` and `y` are its top-left corner in tiles.
+ * Returns null once its middle has left the board.
+ */
+export function snapToBoard(
+  item: Pick<Placement, 'id' | 'rotated'>,
+  x: number,
+  y: number
+): Placement | null {
+  const { rows, cols } = footprint(item);
+  const middleX = x + cols / 2;
+  const middleY = y + rows / 2;
+  if (middleX < 0 || middleY < 0 || middleX > BOARD_SIZE || middleY > BOARD_SIZE) return null;
+  return clampToBoard({ id: item.id, rotated: item.rotated, row: Math.round(y), col: Math.round(x) });
+}
+
+/** How far, in tiles, a dropped item may slide to find room. */
+const DROP_REACH = 2.3;
+
+/** The closest free spot to where an item is wanted. Null if nothing nearby is free. */
+export function nearestFit(
+  placements: readonly Placement[],
+  wanted: Placement,
+  reach = DROP_REACH
+): Placement | null {
+  let best: Placement | null = null;
+  let bestDistance = reach;
+  for (let tile = 0; tile < TILE_COUNT; tile++) {
+    const candidate = { ...wanted, row: Math.floor(tile / BOARD_SIZE), col: tile % BOARD_SIZE };
+    const distance = Math.hypot(candidate.row - wanted.row, candidate.col - wanted.col);
+    if (distance < bestDistance && canPlace(placements, candidate)) {
+      best = candidate;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+/** How far, in tiles, an item may slide to find room when it is turned. */
+const TURN_REACH = 3;
+
+/** Turns an item around its middle, sliding it to the nearest free spot. Null if there is none. */
+export function turnedPlacement(
+  placements: readonly Placement[],
+  placement: Placement
+): Placement | null {
+  const before = footprint(placement);
+  const turned = { id: placement.id, rotated: !placement.rotated };
+  const after = footprint(turned);
+  return nearestFit(
+    placements,
+    {
+      ...turned,
+      row: placement.row + (before.rows - after.rows) / 2,
+      col: placement.col + (before.cols - after.cols) / 2,
+    },
+    TURN_REACH
+  );
+}
+
 export function withPlacement(placements: readonly Placement[], next: Placement): Placement[] {
   return [...placements.filter((placement) => placement.id !== next.id), next];
 }

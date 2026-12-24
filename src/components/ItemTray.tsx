@@ -1,9 +1,12 @@
+import { useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ITEMS } from '@/game/items';
 import type { ItemId } from '@/game/types';
 import { colors, fonts } from '@/theme';
+import { DragHandle } from './DragHandle';
 import { ItemArt } from './ItemArt';
+import type { ItemDrag } from './useItemDrag';
 
 /** All seven items. `done` means planted while planting, or found while digging. */
 export function ItemTray({
@@ -11,17 +14,25 @@ export function ItemTray({
   doneLabel,
   selected,
   onSelect,
+  planting,
 }: {
   done: readonly ItemId[];
   doneLabel: string;
   selected?: ItemId | null;
   onSelect?: (id: ItemId) => void;
+  /** Lets the player drag items from here onto the board. */
+  planting?: {
+    drag: ItemDrag;
+    originRef: RefObject<ComponentRef<typeof View> | null>;
+    isTurned: (id: ItemId) => boolean;
+    onLift: (id: ItemId) => void;
+  };
 }) {
   return (
     <View style={styles.tray}>
       {ITEMS.map((item) => {
         const isDone = done.includes(item.id);
-        return (
+        const chip = (
           <Pressable
             key={item.id}
             role={onSelect ? 'button' : undefined}
@@ -38,8 +49,43 @@ export function ItemTray({
             )}
           </Pressable>
         );
+        if (!planting) return chip;
+        return (
+          <TrayDrag key={item.id} id={item.id} planting={planting}>
+            {chip}
+          </TrayDrag>
+        );
       })}
     </View>
+  );
+}
+
+function TrayDrag({
+  id,
+  planting: { drag, originRef, isTurned, onLift },
+  children,
+}: {
+  id: ItemId;
+  planting: NonNullable<Parameters<typeof ItemTray>[0]['planting']>;
+  children: ReactNode;
+}) {
+  const chip = useRef<ComponentRef<typeof View>>(null);
+  return (
+    <DragHandle
+      drag={drag}
+      onStart={(x, y) => {
+        // Compare places on the screen. Android cannot measure one view from another that is beside it.
+        const board = originRef.current?.getBoundingClientRect();
+        const here = chip.current?.getBoundingClientRect();
+        if (!board || !here) return;
+        const item = { id, rotated: isTurned(id) };
+        const { left, top } = drag.above(item, here.x - board.x + x, here.y - board.y + y);
+        if (drag.start(item, left, top)) onLift(id);
+      }}>
+      <View ref={chip} collapsable={false}>
+        {children}
+      </View>
+    </DragHandle>
   );
 }
 

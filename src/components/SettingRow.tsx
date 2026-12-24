@@ -1,5 +1,6 @@
 import { StyleSheet, Switch, View } from 'react-native';
 
+import { useGame } from '@/state/MatchProvider';
 import { colors } from '@/theme';
 import { Body } from './ui';
 
@@ -10,20 +11,24 @@ export function SettingRow({
   onChange,
 }: {
   label: string;
-  detail: string;
+  detail?: string;
   value: boolean;
   onChange: (value: boolean) => void;
 }) {
+  const { feedback } = useGame();
   return (
     <View style={styles.row}>
       <View style={styles.text}>
         <Body>{label}</Body>
-        <Body style={styles.detail}>{detail}</Body>
+        {detail && <Body style={styles.detail}>{detail}</Body>}
       </View>
       <Switch
         aria-label={label}
         value={value}
-        onValueChange={onChange}
+        onValueChange={(next) => {
+          feedback(next ? 'on' : 'off');
+          onChange(next);
+        }}
         trackColor={{ false: '#7A5A48', true: colors.jungle }}
         thumbColor={colors.cream}
       />

@@ -157,10 +157,11 @@ export function matchReducer(match: Match, action: MatchAction): Match {
     case 'digging': {
       if (action.type === 'endTurn') {
         if (!isTurnOver(match)) return match;
+        // Both beaches show only what was dug up, so nobody has to look away between turns.
         return withPhase(match, {
-          type: 'handoff',
-          to: otherPlayer(phase.player),
-          next: 'digging',
+          type: 'digging',
+          player: otherPlayer(phase.player),
+          digsThisTurn: 0,
         });
       }
       if (action.type !== 'dig' || isTurnOver(match)) return match;

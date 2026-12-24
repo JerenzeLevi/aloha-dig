@@ -6,6 +6,14 @@ import type { Prefs } from './storage';
 
 const SOUNDS = {
   tap: require('@/assets/sounds/tap.wav'),
+  aim: require('@/assets/sounds/aim.wav'),
+  lift: require('@/assets/sounds/lift.wav'),
+  plant: require('@/assets/sounds/plant.wav'),
+  turn: require('@/assets/sounds/turn.wav'),
+  sweep: require('@/assets/sounds/sweep.wav'),
+  on: require('@/assets/sounds/on.wav'),
+  off: require('@/assets/sounds/off.wav'),
+  start: require('@/assets/sounds/start.wav'),
   blocked: require('@/assets/sounds/blocked.wav'),
   pass: require('@/assets/sounds/pass.wav'),
   card: require('@/assets/sounds/card.wav'),
@@ -22,9 +30,9 @@ export const SOUND_FILES: number[] = Object.values(SOUNDS);
 const players = new Map<FeedbackKind, AudioPlayer>();
 
 async function play(name: FeedbackKind) {
+  await prepareAudio();
   let player = players.get(name);
   if (!player) {
-    await prepareAudio();
     player = createAudioPlayer(SOUNDS[name]);
     players.set(name, player);
   }
@@ -35,11 +43,19 @@ async function play(name: FeedbackKind) {
 function vibrate(kind: FeedbackKind) {
   switch (kind) {
     case 'tap':
+    case 'aim':
+    case 'lift':
+    case 'turn':
+    case 'sweep':
+    case 'on':
+    case 'off':
+    case 'start':
     case 'pass':
     case 'card':
       return Haptics.selectionAsync();
     case 'blocked':
       return Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    case 'plant':
     case 'miss':
       return Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     case 'hit':

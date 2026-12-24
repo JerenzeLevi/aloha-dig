@@ -35,6 +35,14 @@ const sounds = {
   hit: render(0.55, (t) => scrape(t, 0.12) * 0.7 + melody([523.25, 783.99], 0.09)(t)),
   found: render(1.0, melody([523.25, 659.25, 783.99, 1046.5], 0.1)),
   win: render(1.9, melody([392, 523.25, 659.25, 783.99, 659.25, 783.99, 1046.5], 0.16)),
+  aim: render(0.08, (t) => pluck(t, 0, 880, 70) * 0.45),
+  lift: render(0.16, (t) => pluck(t, 0, 440, 30) * 0.4 + pluck(t, 0.05, 660, 30) * 0.4),
+  plant: render(0.3, (t) => scrape(t, 0.14) * 0.8 + pluck(t, 0.02, 165, 18) * 0.6),
+  turn: render(0.2, (t) => pluck(t, 0, 523.25, 34) * 0.4 + pluck(t, 0.06, 392, 34) * 0.4),
+  sweep: render(0.4, (t) => scrape(t, 0.38) * 0.9),
+  on: render(0.22, (t) => pluck(t, 0, 523.25, 28) * 0.4 + pluck(t, 0.07, 783.99, 26) * 0.4),
+  off: render(0.22, (t) => pluck(t, 0, 659.25, 28) * 0.4 + pluck(t, 0.07, 440, 26) * 0.4),
+  start: render(0.8, melody([392, 523.25, 783.99], 0.09)),
 };
 
 for (const [name, samples] of Object.entries(sounds)) {

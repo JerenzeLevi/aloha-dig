@@ -28,7 +28,6 @@ Scan the QR code with Expo Go (phone and computer on the same Wi-Fi), or press `
 | Music (add your own songs here) | `src/config/playlist.ts`, files in `assets/music` |
 | Rules | `src/game/matchReducer.ts`, `src/game/board.ts` |
 | Sound effects | `scripts/make-sounds.mjs`, then `npm run sounds` |
-| Built-in songs | `scripts/make-music.py` |
 
 ## Check it
 
@@ -38,8 +37,13 @@ npm run typecheck
 npm run lint
 ```
 
+## Inspiration
+
+Aloha Dig was inspired by Minesweeper, a game I've always liked. This is my own two-player take on
+digging up what's hidden. It is not affiliated with or endorsed by the makers of the original.
+
 ## Creator
 
-Made by [Jerenze Levi](https://github.com/JerenzeLevi). The art, sound effects and music were made for
-this game. If you enjoy it, please star the repo, follow me, or
+Made by [Jerenze Levi](https://github.com/JerenzeLevi). The art and sound effects were made for this
+game, and the music was generated with AI from my own ideas. If you enjoy it, please star the repo, follow me, or
 [buy me a coffee](https://buymeacoffee.com/jerenzelevi).

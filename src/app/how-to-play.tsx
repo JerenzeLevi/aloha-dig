@@ -7,9 +7,9 @@ import { ITEMS } from '@/game/items';
 import { colors } from '@/theme';
 
 const STEPS = [
-  'Bury all seven items on your own beach while the other player looks away.',
+  'Drag all seven items onto your own beach while the other player looks away. Tap an item to turn it.',
   'Pass the phone so they can bury theirs.',
-  'Take turns digging up each other’s beach. A hit lets you dig again. A miss passes the phone.',
+  'Put the phone between you and dig up each other’s beach. A hit lets you dig again. A miss gives the other player a turn.',
   'Dig up every tile of all seven items first to win.',
 ];
 

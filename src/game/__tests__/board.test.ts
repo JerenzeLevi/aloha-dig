@@ -4,9 +4,12 @@ import {
   foundItems,
   isCleared,
   isCompleteBoard,
+  nearestFit,
   randomPlacements,
+  snapToBoard,
   tileAt,
   tilesOf,
+  turnedPlacement,
 } from '../board';
 import { ITEMS, TOTAL_ITEM_TILES } from '../items';
 import type { Placement } from '../types';
@@ -66,4 +69,35 @@ test('an item counts as found only when every tile is dug', () => {
   expect(foundItems(placed, four)).toEqual([]);
   expect(foundItems(placed, [...four, tileAt(0, 4)])).toEqual(['surfboard']);
   expect(isCleared([], four)).toBe(false);
+});
+
+test('a dragged item lands on the nearest tiles', () => {
+  const item = { id: 'surfboard', rotated: false } as const;
+  expect(snapToBoard(item, 2.4, 3.6)).toEqual({ ...item, row: 4, col: 2 });
+  expect(snapToBoard(item, 6.2, 9.3)).toEqual({ ...item, row: 9, col: 5 });
+  expect(snapToBoard(item, 2, 10.2)).toBeNull();
+  expect(snapToBoard(item, -4, 2)).toBeNull();
+});
+
+test('turning keeps an item around its middle', () => {
+  expect(turnedPlacement([board(4, 2)], board(4, 2))).toEqual(board(2, 4, true));
+});
+
+test('turning slides away from edges and other items', () => {
+  const atEdge = board(0, 0);
+  expect(turnedPlacement([atEdge], atEdge)).toEqual(board(0, 2, true));
+  const beside: Placement = { id: 'torch', row: 3, col: 4, rotated: true };
+  const middle = board(2, 2);
+  const turned = turnedPlacement([middle, beside], middle);
+  expect(turned).not.toBeNull();
+  expect(canPlace([middle, beside], turned!)).toBe(true);
+});
+
+test('a dropped item slides to the nearest free spot', () => {
+  const placed = [board(4, 2)];
+  const torch: Placement = { id: 'torch', row: 4, col: 3, rotated: false };
+  const slid = nearestFit(placed, torch);
+  expect(slid).toMatchObject({ col: 3 });
+  expect([3, 5]).toContain(slid!.row);
+  expect(nearestFit(placed, { ...torch, row: 0 })).toEqual({ ...torch, row: 0 });
 });

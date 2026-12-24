@@ -56,15 +56,15 @@ describe('digging', () => {
     expect(matchReducer(hit, { type: 'endTurn' })).toBe(hit);
   });
 
-  test('a miss ends the turn and passes the phone', () => {
+  test('a miss ends the turn and the other player digs at once', () => {
     const [first, second] = sandTiles(match, 0);
     const miss = run(match, { type: 'dig', tile: first });
     expect(isTurnOver(miss)).toBe(true);
     expect(matchReducer(miss, { type: 'dig', tile: second })).toBe(miss);
     expect(run(miss, { type: 'endTurn' }).phase).toEqual({
-      type: 'handoff',
-      to: 1,
-      next: 'digging',
+      type: 'digging',
+      player: 1,
+      digsThisTurn: 0,
     });
   });
 

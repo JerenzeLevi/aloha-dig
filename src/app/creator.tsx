@@ -36,6 +36,10 @@ export default function Creator() {
         </Body>
       </Panel>
       <Panel>
+        <Title style={styles.name}>Inspiration</Title>
+        <Body>{creator.inspiration}</Body>
+      </Panel>
+      <Panel>
         <Body style={styles.center}>
           Having fun? A star, a follow or a coffee helps me keep making games. Mahalo!
         </Body>

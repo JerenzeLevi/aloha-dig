@@ -2,9 +2,12 @@ import { setAudioModeAsync } from 'expo-audio';
 
 let ready: Promise<void> | null = null;
 
-/** Respects the silent switch and lets the player's own music keep going. */
+/**
+ * Plays even when the phone is on silent or vibrate, like other games. The in-app switches turn it
+ * off. The player's own music keeps going.
+ */
 export function prepareAudio() {
-  ready ??= setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(
+  ready ??= setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' }).catch(
     () => {}
   );
   return ready;

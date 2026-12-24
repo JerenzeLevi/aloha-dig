@@ -4,12 +4,14 @@ import { StyleSheet, View } from 'react-native';
 
 import { Body, Button, ConfirmDialog, IconButton, Screen, Wordmark } from '@/components/ui';
 import { useGame } from '@/state/MatchProvider';
+import { CAN_QUIT, quitApp } from '@/state/quit';
 import { colors } from '@/theme';
 
 export default function Home() {
   const router = useRouter();
   const { match, resumeMatch } = useGame();
   const [confirming, setConfirming] = useState(false);
+  const [quitting, setQuitting] = useState(false);
 
   return (
     <Screen scene="sunset" lanterns>
@@ -38,6 +40,7 @@ export default function Home() {
           <IconButton icon="book" label="Rules" name="How to play" onPress={() => router.push('/how-to-play')} />
           <IconButton icon="sliders" label="Settings" name="Settings" onPress={() => router.push('/settings')} />
           <IconButton icon="person" label="Creator" name="About the creator" onPress={() => router.push('/creator')} />
+          {CAN_QUIT && <IconButton icon="quit" label="Quit" name="Quit the app" onPress={() => setQuitting(true)} />}
         </View>
       </View>
       <ConfirmDialog
@@ -50,6 +53,18 @@ export default function Home() {
         onConfirm={() => {
           setConfirming(false);
           router.push('/setup');
+        }}
+      />
+      <ConfirmDialog
+        visible={quitting}
+        title="Leaving the beach?"
+        message={match ? 'Your game is saved for next time.' : 'Come back soon. Mahalo for playing!'}
+        confirmLabel="Quit"
+        cancelLabel="Stay"
+        onCancel={() => setQuitting(false)}
+        onConfirm={() => {
+          setQuitting(false);
+          quitApp();
         }}
       />
     </Screen>

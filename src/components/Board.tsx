@@ -1,15 +1,24 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import type { ComponentRef, Ref } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
+import Animated, { ZoomIn, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 
 import { BOARD_SIZE, TILE_COUNT, footprint } from '@/game/board';
+import { itemById } from '@/game/items';
 import type { ItemId, Placement } from '@/game/types';
 import { colors } from '@/theme';
 import { Flower, ItemArt } from './ItemArt';
+import { DragHandle } from './DragHandle';
 import { DigBurst } from './Motion';
+import type { ItemDrag } from './useItemDrag';
 
 const FRAME = 9;
+
+const frameOf = (size: number) => (size < 220 ? 5 : FRAME);
+
+/** The width of one tile on a board of this outer size. */
+export const tileSize = (size: number) => Math.floor((size - frameOf(size) * 2) / BOARD_SIZE);
 
 interface BoardProps {
   /** Outer width including the bamboo frame. */
@@ -22,12 +31,23 @@ interface BoardProps {
   selected?: ItemId | null;
   blocked?: Placement | null;
   onPressTile?: (tile: number) => void;
+  /** Keeps the tiles in place but ignores taps. */
+  locked?: boolean;
+  /** Lets the player pick items up and move them. */
+  planting?: {
+    drag: ItemDrag;
+    onPressItem: (id: ItemId) => void;
+    onLift: (id: ItemId) => void;
+    /** Marks the top-left tile, so touches elsewhere can be measured from it. */
+    originRef: Ref<ComponentRef<typeof View>>;
+  };
   label: string;
 }
 
-export function Board({ size, items, marks, aim, latest, selected, blocked, onPressTile, label }: BoardProps) {
-  const frame = size < 220 ? 5 : FRAME;
-  const tile = Math.floor((size - frame * 2) / BOARD_SIZE);
+export function Board({ size, items, marks, aim, latest, selected, blocked, onPressTile, locked = false, planting, label }: BoardProps) {
+  const frame = frameOf(size);
+  const tile = tileSize(size);
+  const held = planting?.drag.held;
   const edge = tile * BOARD_SIZE;
 
   const box = (placement: Placement) => {
@@ -41,14 +61,14 @@ export function Board({ size, items, marks, aim, latest, selected, blocked, onPr
   };
 
   return (
-    <View aria-label={label} style={[styles.frame, { padding: frame, borderRadius: frame }]}>
+    <View aria-label={label} style={[styles.frame, { padding: frame, borderRadius: frame }, planting && styles.onTop]}>
       {/* Rope-tied bamboo joints at the corners */}
       {[styles.tl, styles.tr, styles.bl, styles.br].map((corner, i) => (
         <View key={i} style={[styles.joint, corner, { width: frame * 1.7, height: frame * 1.7 }]} />
       ))}
       <LinearGradient colors={['#F4D6A0', '#E6C187', '#D9AE6C']} style={{ width: edge, height: edge }}>
         <SandTexture size={edge} />
-        <View style={styles.tiles}>
+        <View ref={planting?.originRef} collapsable={false} style={styles.tiles}>
           {Array.from({ length: TILE_COUNT }, (_, index) => {
             const row = Math.floor(index / BOARD_SIZE);
             const col = index % BOARD_SIZE;
@@ -72,7 +92,7 @@ export function Board({ size, items, marks, aim, latest, selected, blocked, onPr
                 role="button"
                 aria-label={`Row ${row + 1}, column ${col + 1}${mark ? `, ${mark}` : ''}`}
                 aria-selected={aim === index}
-                disabled={mark !== undefined}
+                disabled={locked || mark !== undefined}
                 onPress={() => onPressTile(index)}
                 style={look}>
                 {content}
@@ -81,19 +101,47 @@ export function Board({ size, items, marks, aim, latest, selected, blocked, onPr
           })}
         </View>
 
-        {items.map((placement) => (
-          <View
-            key={placement.id}
-            style={[
-              styles.overlay,
-              box(placement),
-              selected === placement.id && styles.selected,
-            ]}>
+        {held?.spot && (
+          <View style={[styles.overlay, held.fits ? styles.landing : styles.blocked, box(held.spot)]} />
+        )}
+
+        {items.map((placement) => {
+          const look = [
+            box(placement),
+            selected === placement.id && styles.selected,
+            held?.id === placement.id && styles.lifted,
+          ];
+          const art = (
             <View style={styles.art}>
               <ItemArt id={placement.id} tile={tile} rotated={placement.rotated} />
             </View>
-          </View>
-        ))}
+          );
+          if (!planting) {
+            return (
+              <View key={placement.id} style={[styles.overlay, look]}>
+                {art}
+              </View>
+            );
+          }
+          const { drag, onPressItem, onLift } = planting;
+          return (
+            <DragHandle
+              key={placement.id}
+              drag={drag}
+              onStart={() => {
+                if (drag.start(placement, placement.col * tile, placement.row * tile)) onLift(placement.id);
+              }}>
+              <Pressable
+                role="button"
+                aria-label={`${itemById(placement.id).name}, buried. Tap to turn, drag to move.`}
+                hitSlop={5}
+                onPress={() => onPressItem(placement.id)}
+                style={[styles.item, look]}>
+                {art}
+              </Pressable>
+            </DragHandle>
+          );
+        })}
 
         {latest !== null && latest !== undefined && marks?.has(latest) && (
           <View
@@ -128,7 +176,23 @@ export function Board({ size, items, marks, aim, latest, selected, blocked, onPr
           </View>
         )}
       </LinearGradient>
+      {planting && held && (
+        <HeldArt key={held.id} drag={planting.drag} id={held.id} rotated={held.rotated} tile={tile} frame={frame} />
+      )}
     </View>
+  );
+}
+
+/** The item under the player's finger. It may leave the board, so it is drawn over everything. */
+function HeldArt({ drag, id, rotated, tile, frame }: { drag: ItemDrag; id: ItemId; rotated: boolean; tile: number; frame: number }) {
+  const { x, y } = drag;
+  const follow = useAnimatedStyle(() => ({
+    transform: [{ translateX: x.get() }, { translateY: y.get() }, { scale: 1.08 }],
+  }));
+  return (
+    <Animated.View style={[styles.overlay, styles.held, { left: frame, top: frame }, follow]}>
+      <ItemArt id={id} tile={tile} rotated={rotated} />
+    </Animated.View>
   );
 }
 
@@ -195,6 +259,16 @@ const styles = StyleSheet.create({
   tile: { borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(122, 74, 24, 0.42)' },
   altTile: { backgroundColor: 'rgba(143, 91, 34, 0.1)' },
   overlay: { position: 'absolute', pointerEvents: 'none' },
+  item: { position: 'absolute' },
+  onTop: { zIndex: 5 },
+  held: { zIndex: 6, opacity: 0.94 },
+  lifted: { opacity: 0.25 },
+  landing: {
+    borderWidth: 3,
+    borderColor: colors.jungle,
+    borderRadius: 6,
+    backgroundColor: 'rgba(46, 125, 60, 0.4)',
+  },
   // Takes no layout space, so a selection border never shifts the drawing.
   art: { position: 'absolute', top: 0, left: 0 },
   selected: {

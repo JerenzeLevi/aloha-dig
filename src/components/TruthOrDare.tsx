@@ -29,8 +29,8 @@ export function TruthOrDare({
         <Panel>
           <Title>{loser}, choose</Title>
           <Body style={styles.center}>Losing has a price. Which will it be?</Body>
-          <Button label="Truth" onPress={() => deal('truth')} />
-          <Button label="Dare" kind="bamboo" onPress={() => deal('dare')} />
+          <Button label="Truth" sound="card" onPress={() => deal('truth')} />
+          <Button label="Dare" kind="bamboo" sound="card" onPress={() => deal('dare')} />
         </Panel>
       )}
 
@@ -67,7 +67,7 @@ export function TruthOrDare({
 
       {challenge.stage === 'card' && (
         <>
-          <Button label="Done!" onPress={() => dispatch({ type: 'finishChallenge', skipped: false })} />
+          <Button label="Done!" sound="found" onPress={() => dispatch({ type: 'finishChallenge', skipped: false })} />
           <Button label={`Ask ${winner} to skip`} kind="bamboo" onPress={() => dispatch({ type: 'askSkip' })} />
         </>
       )}
@@ -78,7 +78,7 @@ export function TruthOrDare({
             {winner}, it’s your call. {loser} can try to bargain with you.
           </Body>
           <Button label="Allow skip" onPress={() => dispatch({ type: 'finishChallenge', skipped: true })} />
-          <Button label="Swap card" kind="bamboo" onPress={() => deal(challenge.kind)} />
+          <Button label="Swap card" kind="bamboo" sound="card" onPress={() => deal(challenge.kind)} />
           <Button label="No skip" kind="quiet" onPress={() => dispatch({ type: 'refuseSkip' })} />
         </Panel>
       )}

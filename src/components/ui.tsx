@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useGame } from '@/state/MatchProvider';
+import type { FeedbackKind } from '@/state/feedback';
 import { colors, fonts } from '@/theme';
 import { Icon, type IconName } from './Icon';
 import { FallingPetals, Fireflies } from './Motion';
@@ -86,6 +87,7 @@ export function Button({
   compact = false,
   grow = false,
   silent = false,
+  sound = 'tap',
   icon,
   stacked = false,
 }: {
@@ -97,6 +99,7 @@ export function Button({
   grow?: boolean;
   /** For buttons whose action already makes its own sound. */
   silent?: boolean;
+  sound?: FeedbackKind;
   icon?: IconName;
   /** Icon above the label, for toolbars. */
   stacked?: boolean;
@@ -108,7 +111,7 @@ export function Button({
       aria-disabled={disabled}
       disabled={disabled}
       onPress={() => {
-        if (!silent) feedback('tap');
+        if (!silent) feedback(sound);
         onPress();
       }}
       style={({ pressed }) => [
@@ -267,7 +270,7 @@ const styles = StyleSheet.create({
   compactShine: { height: 14 },
   stacked: { flexDirection: 'column', gap: 1, minHeight: 58 },
   stackedText: { fontSize: 13 },
-  iconButton: { alignItems: 'center', gap: 4, minWidth: 84 },
+  iconButton: { alignItems: 'center', gap: 4, minWidth: 76 },
   disc: {
     width: 62,
     height: 62,

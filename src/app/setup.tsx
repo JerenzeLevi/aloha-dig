@@ -34,6 +34,7 @@ export default function Setup() {
       </Panel>
       <Button
         label="Start"
+        sound="start"
         disabled={same}
         onPress={() => {
           startMatch(names, truthOrDare);
@@ -56,6 +57,7 @@ function NameField({
   onChange: (value: string) => void;
   placeholder: string;
 }) {
+  const { feedback } = useGame();
   return (
     <View style={styles.field}>
       <Body>{label}</Body>
@@ -63,6 +65,7 @@ function NameField({
         aria-label={label}
         value={value}
         onChangeText={onChange}
+        onFocus={() => feedback('tap')}
         placeholder={placeholder}
         placeholderTextColor="#7A5A38"
         maxLength={12}

@@ -9,14 +9,14 @@ export function GameHeader({
   title,
   detail,
   progress,
-  onLeave,
+  onPause,
 }: {
   player: PlayerId;
   title: string;
   detail: string;
   /** 0 to 1, drawn along the bottom of the sign. */
   progress: number;
-  onLeave: () => void;
+  onPause: () => void;
 }) {
   return (
     <View style={styles.row}>
@@ -29,8 +29,8 @@ export function GameHeader({
         </Text>
         <View style={[styles.progress, { width: `${progress * 100}%` }]} />
       </View>
-      <View style={styles.leave}>
-        <Button label="Leave" kind="quiet" compact onPress={onLeave} />
+      <View style={styles.pause}>
+        <Button label="Pause" icon="pause" kind="quiet" compact onPress={onPause} />
       </View>
     </View>
   );
@@ -38,7 +38,7 @@ export function GameHeader({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  leave: { minWidth: 66 },
+  pause: { minWidth: 92 },
   sign: {
     flex: 1,
     borderRadius: 11,

@@ -6,6 +6,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { BackgroundMusic } from '@/components/BackgroundMusic';
 import { LoadingScreen } from '@/components/LoadingScreen';
@@ -16,10 +17,12 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   return (
-    <MatchProvider>
-      <StatusBar style="light" />
-      <App />
-    </MatchProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <MatchProvider>
+        <StatusBar style="light" />
+        <App />
+      </MatchProvider>
+    </GestureHandlerRootView>
   );
 }
 
